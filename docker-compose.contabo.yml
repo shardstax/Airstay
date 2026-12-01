@@ -36,23 +36,10 @@ services:
     environment:
       AIRSTAY_FORWARDED_PROTO: https
 
-  caddy:
-    image: caddy:2-alpine
-    depends_on:
-      frontend:
-        condition: service_healthy
-    environment:
-      AIRSTAY_HOST: ${AIRSTAY_HOST:?Set your public hostname}
-      AIRSTAY_LEGACY_HOST: ${AIRSTAY_LEGACY_HOST:-}
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./deploy/contabo/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    restart: unless-stopped
-
-volumes:
-  caddy-data:
-  caddy-config:
+    networks:
+      default: {}
+      proxy:
+        aliases: [airstay-frontend]
+networks:
+  proxy:
+    external: true
