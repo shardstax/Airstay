@@ -13,4 +13,6 @@ public class AiSearchProperties {
     /** A false value means no model request can be made. */
     private boolean enabled = true;
 
+    /** Block paid model requests if the shared limiter cannot count them. */
+    private boolean requireQuota;
 }
