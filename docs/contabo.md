@@ -6,9 +6,9 @@ The notification service uses local Mailpit for demo email. It does not deliver 
 
 ## Bring up the site
 
-1. Assign an available hostname to the VPS's public IPv4 address with an `A` record. A Duck DNS hostname works for a demo. Open inbound TCP 80 and 443 for Caddy, and limit SSH access to the intended administrators.
+1. Point the AirStay hostname at the VPS. The independent Caddy project in `/opt/infrastructure/caddy` owns ports 80 and 443 and manages TLS. Its external Docker network `proxy` must already exist.
 2. From the deployment branch, copy `deploy/contabo/env.example` to the repository root as `.env`. Restrict file permissions to the deploy user. Set the hostname, a new database password, a fresh JWT signing secret of at least 32 bytes, and a restricted OpenAI project key.
-3. Run the Compose stack. Caddy issues and renews the HTTPS certificate once DNS resolves publicly. PostgreSQL and Kafka keep their data in named volumes.
+3. Deploy with both Compose files. Only the frontend joins `proxy`, using the alias `airstay-frontend`. Caddy connects to `airstay-frontend:80`. All application services retain their private network.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.contabo.yml config --quiet
@@ -17,7 +17,7 @@ docker compose -f docker-compose.yml -f docker-compose.contabo.yml up -d --build
 
 With `DEMO_SEED_ON_STARTUP=true`, the API adds demo inventory and photos after Flyway runs on the fresh database. Restarts keep the same data.
 For a real catalog or an existing database that has never been seeded, set `DEMO_SEED_ON_STARTUP=false`.
-When changing hostnames, point both names at the VPS and set `AIRSTAY_LEGACY_HOST` to the previous name. Caddy redirects it to `AIRSTAY_HOST`.
+For hostname changes, coordinate DNS, the application variable `AIRSTAY_HOST`, and the independent proxy configuration in `hosts.env` and `Caddyfile`. Follow the infrastructure runbook to apply proxy changes. Application deployments must leave `/opt/infrastructure/caddy` and its certificate volumes alone.
 
 ## Verify the demo
 
