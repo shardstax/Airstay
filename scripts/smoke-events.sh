@@ -113,7 +113,7 @@ check_confirmation_email() {
   # here-strings instead of `echo | grep -q`: with pipefail, grep -q closing the pipe early could look like a failure
   grep -q "Booking:    #$BOOKING" <<<"$body" || { echo "FAIL: e-mail does not mention booking #$BOOKING" >&2; return 1; }
   grep -q "Smoke Test Hotel $RUN" <<<"$body" || { echo "FAIL: e-mail does not mention the hotel" >&2; return 1; }
-  grep -Fxq "Amount:     INR $BOOKING_AMOUNT" <<<"$body" || { echo "FAIL: e-mail amount differs from booking quote INR $BOOKING_AMOUNT" >&2; return 1; }
+  grep -Fxq "Amount:     INR $BOOKING_AMOUNT" <<<"${body//$'\r'/}" || { echo "FAIL: e-mail amount differs from booking quote INR $BOOKING_AMOUNT" >&2; return 1; }
 }
 
 cancel_booking() {
