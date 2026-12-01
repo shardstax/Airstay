@@ -59,7 +59,7 @@ count_emails() {
 # Sets RUN, GUEST, GUEST_TOKEN, HOTEL, ROOM, BOOKING.
 setup_booking() {
   RUN="$(date +%s)$RANDOM"
-  local manager="manager-$RUN@example.test" manager_token saved_guest check_in check_out
+  local manager="manager-$RUN@example.test" manager_token saved_guest check_in check_out booking_json
   GUEST="guest-$RUN@example.test"
   call POST /auth/signup "" "{\"email\":\"$manager\",\"password\":\"$PASSWORD\",\"name\":\"Smoke Manager\",\"accountType\":\"HOTEL_MANAGER\"}" >/dev/null
   manager_token="$(call POST /auth/login "" "{\"email\":\"$manager\",\"password\":\"$PASSWORD\"}" | json 'o.data.accessToken')"
@@ -71,8 +71,10 @@ setup_booking() {
   saved_guest="$(call POST /users/guests "$GUEST_TOKEN" '{"name":"Smoke Traveller"}' | json 'o.data.id')"
   check_in="$(date -d '+30 days' +%F 2>/dev/null || date -v+30d +%F)"
   check_out="$(date -d '+32 days' +%F 2>/dev/null || date -v+32d +%F)"
-  BOOKING="$(call POST /bookings/init "$GUEST_TOKEN" \
-    "{\"hotelId\":$HOTEL,\"roomId\":$ROOM,\"checkInDate\":\"$check_in\",\"checkOutDate\":\"$check_out\",\"roomsCount\":1}" | json 'o.data.id')"
+  booking_json="$(call POST /bookings/init "$GUEST_TOKEN" \
+    "{\"hotelId\":$HOTEL,\"roomId\":$ROOM,\"checkInDate\":\"$check_in\",\"checkOutDate\":\"$check_out\",\"roomsCount\":1}")"
+  BOOKING="$(json 'o.data.id' <<<"$booking_json")"
+  BOOKING_AMOUNT="$(json 'Number(o.data.amount).toFixed(2)' <<<"$booking_json")"
   call POST "/bookings/$BOOKING/addGuests" "$GUEST_TOKEN" "[$saved_guest]" >/dev/null
   echo "hotel=$HOTEL room=$ROOM booking=$BOOKING stay=$check_in..$check_out guest=$GUEST"
 }
@@ -111,7 +113,7 @@ check_confirmation_email() {
   # here-strings instead of `echo | grep -q`: with pipefail, grep -q closing the pipe early could look like a failure
   grep -q "Booking:    #$BOOKING" <<<"$body" || { echo "FAIL: e-mail does not mention booking #$BOOKING" >&2; return 1; }
   grep -q "Smoke Test Hotel $RUN" <<<"$body" || { echo "FAIL: e-mail does not mention the hotel" >&2; return 1; }
-  grep -q "Amount:     INR 5000.00" <<<"$body" || { echo "FAIL: e-mail has the wrong amount" >&2; return 1; }
+  grep -Fxq "Amount:     INR $BOOKING_AMOUNT" <<<"${body//$'\r'/}" || { echo "FAIL: e-mail amount differs from booking quote INR $BOOKING_AMOUNT" >&2; return 1; }
 }
 
 cancel_booking() {
